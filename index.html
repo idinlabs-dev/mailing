@@ -116,14 +116,14 @@ footer{max-width:1024px;margin:0 auto;padding:0 var(--space-4) var(--space-6);co
         <p>Inbox email pribadi, on-demand</p>
       </div>
     </div>
-    <span class="status" id="serverBadge"><span class="dot" aria-hidden="true"></span><span id="serverBadgeText">Server Colab mati</span></span>
+    <span class="status" id="serverBadge"><span class="dot" aria-hidden="true"></span><span id="serverBadgeText">Penampung Vercel mati</span></span>
   </div>
 </header>
 
 <main class="page">
   <div class="intro">
     <h2>Tampung email pas butuh aja.</h2>
-    <p>Buat alamat, minta kode verifikasi ke alamat itu, lalu salin OTP-nya dari inbox. Server Colab dinyalakan hanya saat dibutuhkan — Cloudflare yang selalu siap menerima email.</p>
+    <p>Buat alamat, minta kode verifikasi ke alamat itu, lalu salin OTP-nya dari inbox. Penampung di Vercel selalu hidup — Cloudflare yang nerusin email ke sana.</p>
   </div>
 
   <div class="layout">
@@ -161,7 +161,7 @@ footer{max-width:1024px;margin:0 auto;padding:0 var(--space-4) var(--space-6);co
           <div class="control">
             <input id="newName" placeholder="contoh: tes" autocomplete="off">
             <span class="at" aria-hidden="true">@</span>
-            <input id="domainInput" value="domain-baru.my.id" aria-label="Domain" style="max-width:190px">
+            <input id="domainInput" value="wadahmail.is-a.dev" aria-label="Domain" style="max-width:190px">
           </div>
           <p class="hint">Huruf kecil, angka, titik, dan tanda hubung saja.</p>
           <p class="error" id="addrError" hidden></p>
@@ -174,17 +174,16 @@ footer{max-width:1024px;margin:0 auto;padding:0 var(--space-4) var(--space-6);co
       </div>
 
       <div class="card">
-        <p class="eyebrow">Server Colab</p>
+        <p class="eyebrow">Penampung Vercel</p>
         <h3>Pengaturan server</h3>
         <p class="lede">Isi URL tunnel tiap kali server dijalankan. Jalankan dulu sebelum meminta OTP.</p>
         <ol class="steps">
-          <li>Jalankan notebook di Colab (Run All).</li>
-          <li>Salin URL tunnel yang muncul.</li>
-          <li>Tempel di bawah, simpan, lalu tes koneksi.</li>
+          <li>Penampung email sudah hidup di Vercel — tidak perlu run apa-apa.</li>
+          <li>Kalau tombol “Tes koneksi” gagal, tunggu deploy selesai lalu coba lagi.</li>
         </ol>
         <div class="field">
-          <label for="serverUrl">URL server Colab</label>
-          <input id="serverUrl" placeholder="https://xxx.trycloudflare.com" autocomplete="off" style="width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--color-border-strong);border-radius:8px">
+          <label for="serverUrl">URL penampung (Vercel)</label>
+          <input id="serverUrl" placeholder="https://mailing-lovat.vercel.app" autocomplete="off" style="width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--color-border-strong);border-radius:8px">
         </div>
         <div class="field">
           <label for="inboxToken">Token inbox (opsional)</label>
@@ -196,16 +195,18 @@ footer{max-width:1024px;margin:0 auto;padding:0 var(--space-4) var(--space-6);co
           <button class="btn btn-secondary" onclick="testServer()">Tes koneksi</button>
         </div>
         <p class="note" id="serverStatus">Server belum diuji.</p>
-        <p class="note">Alur email: domain baru → Email Routing (akun Cloudflare baru) → Worker → <code>POST {server}/inbound</code> → inbox ini.</p>
+        <p class="note">Alur email: domain wadahmail.is-a.dev → Email Routing (akun Cloudflare baru) → Worker → <code>POST {penampung}/api/public/inbound</code> → inbox ini.</p>
       </div>
     </aside>
   </div>
 </main>
-<footer>Wadah Mail — proyek belajar terpisah dari IdinMail-B. Email hanya ditampung saat server Colab berjalan.</footer>
+<footer>Wadah Mail — proyek belajar terpisah dari IdinMail-B. Penampung email di Vercel, selalu hidup, 100% gratis.</footer>
 
 <script>
 const LS='wadahmail-v1';
-let db=JSON.parse(localStorage.getItem(LS)||'{"addresses":[],"emails":[],"domain":"domain-baru.my.id","serverUrl":"","token":""}');
+let db=JSON.parse(localStorage.getItem(LS)||'{"addresses":[],"emails":[],"domain":"wadahmail.is-a.dev","serverUrl":"https://mailing-lovat.vercel.app","token":""}');
+if(!db.serverUrl) db.serverUrl='https://mailing-lovat.vercel.app';
+if(db.domain==='domain-baru.my.id') db.domain='wadahmail.is-a.dev';
 function save(){localStorage.setItem(LS,JSON.stringify(db))}
 function otpOf(t){const m=(t||'').match(/\b\d{4,8}\b/);return m?m[0]:null}
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -242,7 +243,7 @@ function render(){
       <p class="meta">Dari ${esc(e.from||'')} &middot; ke ${esc(e.to||'')}</p>
       <p class="snippet">${esc((e.body||'').slice(0,120))}</p>
       ${otp?`<div class="otp-row"><span class="otp-label">Kode OTP</span><span class="otp">${otp}</span><button class="btn btn-secondary" style="min-height:36px;padding:6px 12px" onclick="event.stopPropagation();navigator.clipboard.writeText('${otp}')">Salin kode</button></div>`:''}
-    </article>`}).join('')||'<div class="empty"><strong>Inbox masih kosong</strong>Klik “Kirim email tes” untuk mencoba, atau “Muat dari server” kalau server Colab sudah jalan.</div>';
+    </article>`}).join('')||'<div class="empty"><strong>Inbox masih kosong</strong>Klik “Kirim email tes” untuk mencoba, atau “Muat dari server” kalau penampung Vercel sudah jalan.</div>';
 }
 function openEmail(i){
   const e=db.emails[i]; if(!e) return; e.read=true; save(); render();
@@ -252,8 +253,13 @@ function openEmail(i){
   d.innerHTML=`<h4>${esc(e.subject||'')}</h4><p class="meta">Dari ${esc(e.from||'')} &middot; ke ${esc(e.to||'')} &middot; ${esc(e.date||'')}</p>${otp?`<div class="otp-row"><span class="otp-label">Kode OTP</span><span class="otp">${otp}</span><button class="btn btn-secondary" style="min-height:36px;padding:6px 12px" onclick="navigator.clipboard.writeText('${otp}')">Salin kode</button></div>`:''}<pre>${esc(e.body||'')}</pre>`;
   d.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-function testEmail(){
+async function testEmail(){
   const to=db.addresses[0]||('tes@'+db.domain);
+  try{
+    const r=await fetch((db.serverUrl||'')+'/api/inbox?action=test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to})});
+    const j=await r.json();
+    if(j.email){ await loadFromServer(true); return; }
+  }catch(e){ /* jatuh ke lokal di bawah */ }
   db.emails.push({from:'noreply@contoh.com',to,subject:'Kode verifikasi lo',body:'Halo, kode verifikasi lo adalah 482910. Jangan dibagikan ke siapa pun.',date:new Date().toLocaleString('id-ID'),read:false});
   save(); render();
 }
@@ -265,19 +271,19 @@ function saveSettings(){
 }
 async function testServer(){
   const s=document.getElementById('serverStatus'), b=document.getElementById('serverBadge'), t=document.getElementById('serverBadgeText');
-  if(!db.serverUrl){s.textContent='Isi dulu URL server Colab.';return}
-  try{const r=await fetch(db.serverUrl+'/health'); const j=await r.json();
-    b.classList.add('on'); t.textContent='Server Colab hidup'; s.textContent='Koneksi OK: '+JSON.stringify(j);
-  }catch(e){b.classList.remove('on'); t.textContent='Server Colab mati'; s.textContent='Gagal: '+e.message+' — pastikan Run All di Colab sudah selesai dan URL tunnel benar.'}
+  if(!db.serverUrl){s.textContent='Isi dulu URL penampung Vercel.';return}
+  try{const r=await fetch(db.serverUrl+'/api/inbox?action=health'); const j=await r.json();
+    b.classList.add('on'); t.textContent='Penampung Vercel hidup'; s.textContent='Koneksi OK: '+JSON.stringify(j);
+  }catch(e){b.classList.remove('on'); t.textContent='Penampung Vercel mati'; s.textContent='Gagal: '+e.message+' — tunggu deploy Vercel selesai lalu coba lagi.'}
 }
-async function loadFromServer(){
-  if(!db.serverUrl) return alert('Isi dulu URL server Colab di Pengaturan');
-  try{const r=await fetch(db.serverUrl+'/emails'); const j=await r.json();
+async function loadFromServer(silent){
+  if(!db.serverUrl) return alert('Isi dulu URL penampung Vercel di Pengaturan');
+  try{const r=await fetch(db.serverUrl+'/api/inbox?action=emails'); const j=await r.json();
     const incoming=j.emails||j||[];
     let added=0;
     incoming.forEach(e=>{ if(!db.emails.some(x=>x.date===e.date&&x.subject===e.subject&&x.from===e.from)){db.emails.push(e);added++} });
-    save(); render(); alert(added?added+' email baru dimuat dari server':'Tidak ada email baru di server');
-  }catch(e){alert('Gagal muat dari server: '+e.message)}
+    save(); render(); if(!silent) alert(added?added+' email baru dimuat dari server':'Tidak ada email baru di server');
+  }catch(e){if(!silent) alert('Gagal muat dari server: '+e.message)}
 }
 setInterval(()=>{ if(db.serverUrl) loadFromServer().catch(()=>{}) },30000);
 render();
