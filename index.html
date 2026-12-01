@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wadah Mail — inbox email pribadi (on-demand Colab)</title>
+<style>
+*{box-sizing:border-box} body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+header{background:#1e293b;padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0} header h1 span{color:#38bdf8}
+.badge{font-size:12px;background:#334155;padding:3px 8px;border-radius:99px}
+.badge.on{background:#14532d;color:#86efac} .badge.off{background:#7f1d1d;color:#fca5a5}
+main{max-width:900px;margin:0 auto;padding:16px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:16px}
+input,select,button{font-size:15px;padding:9px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0}
+button{background:#0284c7;border-color:#0284c7;cursor:pointer} button.ghost{background:transparent}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{flex:1;min-width:140px}
+.addr{display:flex;justify-content:space-between;gap:8px;padding:10px;border:1px solid #334155;border-radius:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.email{border:1px solid #334155;border-radius:8px;padding:12px;margin-top:10px;cursor:pointer}
+.email.unread{border-color:#38bdf8;background:#0c2d42}
+.email h3{margin:0 0 4px;font-size:15px} .email p{margin:4px 0;color:#94a3b8;font-size:13px}
+.otp{display:inline-block;background:#f59e0b;color:#111;padding:2px 8px;border-radius:6px;font-weight:700;cursor:pointer}
+small{color:#94a3b8} .hidden{display:none}
+pre{white-space:pre-wrap;word-break:break-word;background:#0f172a;padding:10px;border-radius:8px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📬 Wadah <span>Mail</span></h1>
+  <span class="badge off" id="serverBadge">Server Colab: mati / belum diset</span>
+  <span class="badge">On-demand — run server pas butuh aja</span>
+</header>
+<main>
+  <div class="card">
+    <h2 style="margin-top:0">Buat alamat email</h2>
+    <p><small>Alamat dibuat lokal di HP/browser lo. Domain aslinya diisi nanti di Pengaturan, setelah domain baru dibeli + Cloudflare di akun baru diset. Buat belajar, domain di bawah ini cuma contoh.</small></p>
+    <div class="row">
+      <input id="newName" placeholder="nama alamat, mis. tes" />
+      <span>@</span>
+      <input id="domainInput" value="domain-baru.my.id" style="max-width:220px" />
+      <button onclick="createAddress()">Buat alamat</button>
+    </div>
+    <div id="addressList"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Inbox</h2>
+    <div class="row">
+      <input id="search" placeholder="Cari pengirim / subjek / isi..." oninput="render()" style="flex:1" />
+      <select id="filterAddr" onchange="render()"><option value="">Semua alamat</option></select>
+      <button class="ghost" onclick="loadFromServer()">Muat dari server</button>
+      <button class="ghost" onclick="testEmail()">Kirim email tes</button>
+    </div>
+    <div id="emailList"></div>
+    <div id="detail" class="hidden"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Pengaturan server (Colab)</h2>
+    <p><small>Server Colab adalah wadah yang nampung email. Isi URL tunnel-nya (mis. https://xxx.trycloudflare.com) tiap kali run. Kalau server mati, email yang masuk saat itu tidak ketampung — jadi run dulu sebelum minta OTP.</small></p>
+    <div class="row">
+      <input id="serverUrl" placeholder="https://xxx.trycloudflare.com" />
+      <input id="inboxToken" placeholder="INBOX_TOKEN (opsional buat test)" style="max-width:220px" />
+      <button onclick="saveSettings()">Simpan</button>
+      <button class="ghost" onclick="testServer()">Tes koneksi</button>
+    </div>
+    <p><small id="serverStatus"></small></p>
+    <p><small>Alur email nanti: domain baru → Cloudflare Email Routing (akun baru) → Worker → <code>POST {server}/inbound</code> → inbox ini. Worker memakai header <code>x-inbox-token</code>, <code>x-envelope-from</code>, <code>x-envelope-to</code> seperti di dokumentasi setup idincoeg.</small></p>
+  </div>
+</main>
+<script>
+const LS='wadahmail-v1';
+let db=JSON.parse(localStorage.getItem(LS)||'{"addresses":[],"emails":[],"domain":"domain-baru.my.id","serverUrl":"","token":""}');
+function save(){localStorage.setItem(LS,JSON.stringify(db))}
+function otpOf(t){const m=(t||'').match(/\b\d{4,8}\b/);return m?m[0]:null}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function createAddress(){
+  const name=document.getElementById('newName').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,'');
+  const domain=document.getElementById('domainInput').value.trim();
+  if(!name) return alert('Isi dulu nama alamatnya');
+  db.domain=domain;
+  const addr=name+'@'+domain;
+  if(!db.addresses.includes(addr)) db.addresses.push(addr);
+  document.getElementById('newName').value='';
+  save(); render();
+}
+function render(){
+  document.getElementById('domainInput').value=db.domain;
+  document.getElementById('serverUrl').value=db.serverUrl||'';
+  document.getElementById('inboxToken').value=db.token||'';
+  const al=document.getElementById('addressList');
+  al.innerHTML=db.addresses.map(a=>`<div class="addr"><b>${esc(a)}</b><span><button class="ghost" onclick="navigator.clipboard.writeText('${esc(a)}')">Salin</button> <button class="ghost" onclick="db.addresses=db.addresses.filter(x=>x!=='${esc(a)}');save();render()">Hapus</button></span></div>`).join('')||'<p><small>Belum ada alamat. Buat satu di atas.</small></p>';
+  const f=document.getElementById('filterAddr');
+  f.innerHTML='<option value="">Semua alamat</option>'+db.addresses.map(a=>`<option>${esc(a)}</option>`).join('');
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const fa=f.value;
+  const list=db.emails.filter(e=>(!fa||e.to===fa)&&(!q||(e.from+e.subject+e.body).toLowerCase().includes(q))).slice().reverse();
+  document.getElementById('emailList').innerHTML=list.map((e,i)=>{
+    const otp=otpOf(e.body||e.subject||'');
+    return `<div class="email ${e.read?'':'unread'}" onclick="openEmail(${db.emails.indexOf(e)})">
+      <h3>${esc(e.subject||'(tanpa subjek)')}</h3>
+      <p>Dari: ${esc(e.from||'')} → ${esc(e.to||'')}</p>
+      <p>${esc((e.body||'').slice(0,120))}</p>
+      ${otp?`<span class="otp" onclick="event.stopPropagation();navigator.clipboard.writeText('${otp}')">OTP ${otp} — ketuk untuk salin</span>`:''}
+    </div>`}).join('')||'<p><small>Inbox masih kosong. Klik "Kirim email tes" buat coba, atau "Muat dari server" kalau server Colab sudah jalan.</small></p>';
+}
+function openEmail(i){
+  const e=db.emails[i]; if(!e) return; e.read=true; save(); render();
+  const otp=otpOf(e.body||e.subject||'');
+  document.getElementById('detail').classList.remove('hidden');
+  document.getElementById('detail').innerHTML=`<h3>${esc(e.subject||'')}</h3><p><small>Dari ${esc(e.from||'')} → ${esc(e.to||'')} · ${esc(e.date||'')}</small></p>${otp?`<p>OTP: <span class="otp" onclick="navigator.clipboard.writeText('${otp}')">${otp}</span></p>`:''}<pre>${esc(e.body||'')}</pre>`;
+  window.scrollTo({top:document.getElementById('detail').offsetTop,behavior:'smooth'});
+}
+function testEmail(){
+  const to=db.addresses[0]||('tes@'+db.domain);
+  db.emails.push({from:'noreply@contoh.com',to,subject:'Kode verifikasi lo',body:'Halo, kode verifikasi lo adalah 482910. Jangan dibagikan ke siapa pun.',date:new Date().toLocaleString('id-ID'),read:false});
+  save(); render();
+}
+function saveSettings(){
+  db.serverUrl=document.getElementById('serverUrl').value.trim().replace(/\/$/,'');
+  db.token=document.getElementById('inboxToken').value.trim();
+  db.domain=document.getElementById('domainInput').value.trim();
+  save(); render(); testServer();
+}
+async function testServer(){
+  const s=document.getElementById('serverStatus'), b=document.getElementById('serverBadge');
+  if(!db.serverUrl){s.textContent='Isi dulu URL server Colab.';return}
+  try{const r=await fetch(db.serverUrl+'/health'); const j=await r.json();
+    b.textContent='Server Colab: hidup'; b.className='badge on'; s.textContent='Koneksi OK: '+JSON.stringify(j);
+  }catch(e){b.textContent='Server Colab: mati / tidak bisa dijangkau'; b.className='badge off'; s.textContent='Gagal: '+e.message+' — pastikan Run All di Colab sudah selesai dan URL tunnel benar.'}
+}
+async function loadFromServer(){
+  if(!db.serverUrl) return alert('Isi dulu URL server Colab di Pengaturan');
+  try{const r=await fetch(db.serverUrl+'/emails'); const j=await r.json();
+    const incoming=j.emails||j||[];
+    let added=0;
+    incoming.forEach(e=>{ if(!db.emails.some(x=>x.date===e.date&&x.subject===e.subject&&x.from===e.from)){db.emails.push(e);added++} });
+    save(); render(); alert(added?added+' email baru dimuat dari server':'Tidak ada email baru di server');
+  }catch(e){alert('Gagal muat dari server: '+e.message)}
+}
+setInterval(()=>{ if(db.serverUrl) loadFromServer().catch(()=>{}) },15000);
+render();
+</script>
+</body>
+</html>
