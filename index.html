@@ -2,73 +2,207 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wadah Mail — inbox email pribadi (on-demand Colab)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wadah Mail — Inbox email pribadi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box} body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
-header{background:#1e293b;padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-header h1{font-size:18px;margin:0} header h1 span{color:#38bdf8}
-.badge{font-size:12px;background:#334155;padding:3px 8px;border-radius:99px}
-.badge.on{background:#14532d;color:#86efac} .badge.off{background:#7f1d1d;color:#fca5a5}
-main{max-width:900px;margin:0 auto;padding:16px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:16px}
-input,select,button{font-size:15px;padding:9px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0}
-button{background:#0284c7;border-color:#0284c7;cursor:pointer} button.ghost{background:transparent}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row input{flex:1;min-width:140px}
-.addr{display:flex;justify-content:space-between;gap:8px;padding:10px;border:1px solid #334155;border-radius:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
-.email{border:1px solid #334155;border-radius:8px;padding:12px;margin-top:10px;cursor:pointer}
-.email.unread{border-color:#38bdf8;background:#0c2d42}
-.email h3{margin:0 0 4px;font-size:15px} .email p{margin:4px 0;color:#94a3b8;font-size:13px}
-.otp{display:inline-block;background:#f59e0b;color:#111;padding:2px 8px;border-radius:6px;font-weight:700;cursor:pointer}
-small{color:#94a3b8} .hidden{display:none}
-pre{white-space:pre-wrap;word-break:break-word;background:#0f172a;padding:10px;border-radius:8px;font-size:13px}
+:root{
+  --color-primary:#2563eb; --color-primary-dark:#1d4ed8; --color-primary-soft:#eff6ff;
+  --color-bg:#f8fafc; --color-surface:#ffffff; --color-foreground:#0f172a;
+  --color-muted:#64748b; --color-border:#e2e8f0; --color-border-strong:#cbd5e1;
+  --color-success:#15803d; --color-success-bg:#f0fdf4;
+  --color-danger:#b91c1c; --color-danger-bg:#fef2f2;
+  --color-otp-bg:#fef3c7; --color-otp-text:#92400e; --color-otp-border:#f59e0b;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
+  --radius:12px; --radius-sm:8px;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.08);
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--color-bg);color:var(--color-foreground);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--color-primary)}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;border-radius:4px}
+svg{display:block}
+
+/* Header */
+.topbar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.96);border-bottom:1px solid var(--color-border)}
+.topbar-inner{max-width:1024px;margin:0 auto;padding:var(--space-3) var(--space-4);display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:40px;height:40px;flex:none;border-radius:10px;background:var(--color-primary);display:grid;place-items:center}
+.brand h1{font-size:1.125rem;line-height:1.25;margin:0;font-weight:700;letter-spacing:-.01em}
+.brand p{margin:0;font-size:.8125rem;color:var(--color-muted);line-height:1.4}
+.status{margin-left:auto;display:inline-flex;align-items:center;gap:var(--space-2);font-size:.875rem;font-weight:600;padding:8px 12px;border-radius:999px;border:1px solid var(--color-border);background:var(--color-surface);min-height:44px}
+.status .dot{width:9px;height:9px;border-radius:50%;background:#dc2626;flex:none}
+.status.on{color:var(--color-success);border-color:#bbf7d0;background:var(--color-success-bg)}
+.status.on .dot{background:#16a34a}
+
+/* Layout */
+.page{max-width:1024px;margin:0 auto;padding:var(--space-5) var(--space-4) var(--space-6)}
+.intro{margin:0 0 var(--space-5);max-width:640px}
+.intro h2{font-size:1.5rem;line-height:1.3;margin:0 0 var(--space-2);font-weight:700;letter-spacing:-.02em}
+.intro p{margin:0;color:var(--color-muted);font-size:.9375rem}
+.layout{display:grid;gap:var(--space-4);grid-template-columns:1fr}
+@media(min-width:1024px){.layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:76px}}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);box-shadow:var(--shadow);padding:var(--space-5);margin-bottom:var(--space-4)}
+.card h3{font-size:1rem;line-height:1.4;margin:0 0 var(--space-1);font-weight:700}
+.card .lede{margin:0 0 var(--space-4);font-size:.875rem;color:var(--color-muted)}
+.eyebrow{font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--color-primary);margin:0 0 var(--space-2)}
+
+/* Forms */
+.field{margin-bottom:var(--space-3)}
+.field label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px}
+.field .hint{font-size:.8125rem;color:var(--color-muted);margin:4px 0 0}
+.field .error{font-size:.8125rem;color:var(--color-danger);margin:4px 0 0}
+.control{display:flex;gap:var(--space-2);align-items:center}
+.control input,.control select{flex:1;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--color-border-strong);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-foreground)}
+.control input::placeholder{color:#94a3b8}
+.at{color:var(--color-muted);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:44px;padding:10px 16px;border-radius:var(--radius-sm);border:1px solid transparent;font-weight:600;font-size:.9375rem;text-decoration:none;transition:opacity .15s ease,transform .15s ease,background-color .15s ease}
+.btn:active{opacity:.85;transform:translateY(1px)}
+.btn-primary{background:var(--color-primary);color:#fff}
+.btn-primary:hover{background:var(--color-primary-dark)}
+.btn-secondary{background:var(--color-surface);border-color:var(--color-border-strong);color:var(--color-foreground)}
+.btn-secondary:hover{background:#f1f5f9}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--color-primary);padding:10px 8px}
+.btn-block{width:100%}
+.toolbar{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center;margin-bottom:var(--space-3)}
+.toolbar .search{flex:1;min-width:180px;display:flex;align-items:center;gap:var(--space-2);border:1px solid var(--color-border-strong);border-radius:var(--radius-sm);padding:0 12px;min-height:44px;background:var(--color-surface)}
+.toolbar .search input{border:0;flex:1;min-width:0;min-height:42px;padding:0;outline:none}
+.toolbar select{min-height:44px;padding:10px 12px;border:1px solid var(--color-border-strong);border-radius:var(--radius-sm);background:var(--color-surface)}
+
+/* Addresses */
+.addr{display:flex;gap:var(--space-3);align-items:center;justify-content:space-between;padding:var(--space-3) var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-sm);margin-top:var(--space-2);background:#f8fafc}
+.addr code{font-size:.875rem;font-weight:600;word-break:break-all}
+.addr .actions{display:flex;gap:4px;flex:none}
+.empty{border:1px dashed var(--color-border-strong);border-radius:var(--radius-sm);padding:var(--space-5);text-align:center;color:var(--color-muted);font-size:.875rem}
+.empty strong{display:block;color:var(--color-foreground);font-size:.9375rem;margin-bottom:4px}
+
+/* Email list */
+.mail{border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-4);margin-top:var(--space-2);cursor:pointer;background:var(--color-surface);transition:border-color .15s ease,background-color .15s ease}
+.mail:hover{border-color:var(--color-border-strong)}
+.mail.unread{border-left:4px solid var(--color-primary);background:var(--color-primary-soft)}
+.mail-top{display:flex;gap:var(--space-2);align-items:baseline;justify-content:space-between}
+.mail h4{margin:0;font-size:.9375rem;font-weight:700;line-height:1.4}
+.mail .meta{font-size:.8125rem;color:var(--color-muted);margin:2px 0 0}
+.mail .snippet{font-size:.875rem;color:#475569;margin:var(--space-2) 0 0}
+.unread-tag{flex:none;font-size:.75rem;font-weight:700;color:var(--color-primary);white-space:nowrap}
+.otp-row{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;margin-top:var(--space-3)}
+.otp-label{font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--color-otp-text)}
+.otp{font-size:1.125rem;font-weight:800;letter-spacing:.08em;color:var(--color-otp-text);background:var(--color-otp-bg);border:1px solid var(--color-otp-border);border-radius:var(--radius-sm);padding:6px 10px}
+.detail{border-top:1px solid var(--color-border);margin-top:var(--space-4);padding-top:var(--space-4)}
+.detail h4{margin:0 0 var(--space-1);font-size:1rem}
+.detail pre{white-space:pre-wrap;word-break:break-word;background:#f8fafc;border:1px solid var(--color-border);padding:var(--space-3);border-radius:var(--radius-sm);font-size:.875rem;margin:var(--space-3) 0 0}
+.note{font-size:.8125rem;color:var(--color-muted);margin:var(--space-3) 0 0}
+.note code{background:#f1f5f9;border:1px solid var(--color-border);border-radius:4px;padding:1px 5px;font-size:.8125rem}
+.steps{margin:0;padding-left:20px;color:var(--color-muted);font-size:.875rem}
+.steps li{margin-bottom:6px}
+footer{max-width:1024px;margin:0 auto;padding:0 var(--space-4) var(--space-6);color:var(--color-muted);font-size:.8125rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>📬 Wadah <span>Mail</span></h1>
-  <span class="badge off" id="serverBadge">Server Colab: mati / belum diset</span>
-  <span class="badge">On-demand — run server pas butuh aja</span>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+      </span>
+      <div>
+        <h1>Wadah Mail</h1>
+        <p>Inbox email pribadi, on-demand</p>
+      </div>
+    </div>
+    <span class="status" id="serverBadge"><span class="dot" aria-hidden="true"></span><span id="serverBadgeText">Server Colab mati</span></span>
+  </div>
 </header>
-<main>
-  <div class="card">
-    <h2 style="margin-top:0">Buat alamat email</h2>
-    <p><small>Alamat dibuat lokal di HP/browser lo. Domain aslinya diisi nanti di Pengaturan, setelah domain baru dibeli + Cloudflare di akun baru diset. Buat belajar, domain di bawah ini cuma contoh.</small></p>
-    <div class="row">
-      <input id="newName" placeholder="nama alamat, mis. tes" />
-      <span>@</span>
-      <input id="domainInput" value="domain-baru.my.id" style="max-width:220px" />
-      <button onclick="createAddress()">Buat alamat</button>
-    </div>
-    <div id="addressList"></div>
+
+<main class="page">
+  <div class="intro">
+    <h2>Tampung email pas butuh aja.</h2>
+    <p>Buat alamat, minta kode verifikasi ke alamat itu, lalu salin OTP-nya dari inbox. Server Colab dinyalakan hanya saat dibutuhkan — Cloudflare yang selalu siap menerima email.</p>
   </div>
 
-  <div class="card">
-    <h2 style="margin-top:0">Inbox</h2>
-    <div class="row">
-      <input id="search" placeholder="Cari pengirim / subjek / isi..." oninput="render()" style="flex:1" />
-      <select id="filterAddr" onchange="render()"><option value="">Semua alamat</option></select>
-      <button class="ghost" onclick="loadFromServer()">Muat dari server</button>
-      <button class="ghost" onclick="testEmail()">Kirim email tes</button>
-    </div>
-    <div id="emailList"></div>
-    <div id="detail" class="hidden"></div>
-  </div>
+  <div class="layout">
+    <section aria-label="Inbox">
+      <div class="card">
+        <p class="eyebrow">Inbox</p>
+        <h3>Email masuk</h3>
+        <p class="lede">Email terbaru di atas. Ketuk satu email untuk membaca isinya dan menyalin OTP.</p>
+        <div class="toolbar">
+          <label class="search" for="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="search" type="search" placeholder="Cari pengirim, subjek, atau isi" oninput="render()" aria-label="Cari email">
+          </label>
+          <select id="filterAddr" onchange="render()" aria-label="Filter berdasarkan alamat"></select>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-secondary" onclick="loadFromServer()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            Muat dari server
+          </button>
+          <button class="btn btn-ghost" onclick="testEmail()">Kirim email tes</button>
+        </div>
+        <div id="emailList"></div>
+        <div id="detail" class="detail" hidden></div>
+      </div>
+    </section>
 
-  <div class="card">
-    <h2 style="margin-top:0">Pengaturan server (Colab)</h2>
-    <p><small>Server Colab adalah wadah yang nampung email. Isi URL tunnel-nya (mis. https://xxx.trycloudflare.com) tiap kali run. Kalau server mati, email yang masuk saat itu tidak ketampung — jadi run dulu sebelum minta OTP.</small></p>
-    <div class="row">
-      <input id="serverUrl" placeholder="https://xxx.trycloudflare.com" />
-      <input id="inboxToken" placeholder="INBOX_TOKEN (opsional buat test)" style="max-width:220px" />
-      <button onclick="saveSettings()">Simpan</button>
-      <button class="ghost" onclick="testServer()">Tes koneksi</button>
-    </div>
-    <p><small id="serverStatus"></small></p>
-    <p><small>Alur email nanti: domain baru → Cloudflare Email Routing (akun baru) → Worker → <code>POST {server}/inbound</code> → inbox ini. Worker memakai header <code>x-inbox-token</code>, <code>x-envelope-from</code>, <code>x-envelope-to</code> seperti di dokumentasi setup idincoeg.</small></p>
+    <aside class="side" aria-label="Buat alamat dan pengaturan">
+      <div class="card">
+        <p class="eyebrow">Alamat email</p>
+        <h3>Buat alamat baru</h3>
+        <p class="lede">Alamat tersimpan di browser ini. Domain diisi nanti setelah domain baru dibeli.</p>
+        <div class="field">
+          <label for="newName">Nama alamat</label>
+          <div class="control">
+            <input id="newName" placeholder="contoh: tes" autocomplete="off">
+            <span class="at" aria-hidden="true">@</span>
+            <input id="domainInput" value="domain-baru.my.id" aria-label="Domain" style="max-width:190px">
+          </div>
+          <p class="hint">Huruf kecil, angka, titik, dan tanda hubung saja.</p>
+          <p class="error" id="addrError" hidden></p>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="createAddress()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Buat alamat
+        </button>
+        <div id="addressList" style="margin-top:4px"></div>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">Server Colab</p>
+        <h3>Pengaturan server</h3>
+        <p class="lede">Isi URL tunnel tiap kali server dijalankan. Jalankan dulu sebelum meminta OTP.</p>
+        <ol class="steps">
+          <li>Jalankan notebook di Colab (Run All).</li>
+          <li>Salin URL tunnel yang muncul.</li>
+          <li>Tempel di bawah, simpan, lalu tes koneksi.</li>
+        </ol>
+        <div class="field">
+          <label for="serverUrl">URL server Colab</label>
+          <input id="serverUrl" placeholder="https://xxx.trycloudflare.com" autocomplete="off" style="width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--color-border-strong);border-radius:8px">
+        </div>
+        <div class="field">
+          <label for="inboxToken">Token inbox (opsional)</label>
+          <input id="inboxToken" placeholder="INBOX_TOKEN" autocomplete="off" style="width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--color-border-strong);border-radius:8px">
+          <p class="hint">Harus sama dengan token di Worker Cloudflare.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="saveSettings()">Simpan</button>
+          <button class="btn btn-secondary" onclick="testServer()">Tes koneksi</button>
+        </div>
+        <p class="note" id="serverStatus">Server belum diuji.</p>
+        <p class="note">Alur email: domain baru → Email Routing (akun Cloudflare baru) → Worker → <code>POST {server}/inbound</code> → inbox ini.</p>
+      </div>
+    </aside>
   </div>
 </main>
+<footer>Wadah Mail — proyek belajar terpisah dari IdinMail-B. Email hanya ditampung saat server Colab berjalan.</footer>
+
 <script>
 const LS='wadahmail-v1';
 let db=JSON.parse(localStorage.getItem(LS)||'{"addresses":[],"emails":[],"domain":"domain-baru.my.id","serverUrl":"","token":""}');
@@ -76,9 +210,12 @@ function save(){localStorage.setItem(LS,JSON.stringify(db))}
 function otpOf(t){const m=(t||'').match(/\b\d{4,8}\b/);return m?m[0]:null}
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function createAddress(){
+  const err=document.getElementById('addrError');
   const name=document.getElementById('newName').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,'');
   const domain=document.getElementById('domainInput').value.trim();
-  if(!name) return alert('Isi dulu nama alamatnya');
+  if(!name){err.hidden=false;err.textContent='Isi dulu nama alamatnya.';return}
+  if(!domain){err.hidden=false;err.textContent='Isi dulu domainnya.';return}
+  err.hidden=true;
   db.domain=domain;
   const addr=name+'@'+domain;
   if(!db.addresses.includes(addr)) db.addresses.push(addr);
@@ -90,27 +227,30 @@ function render(){
   document.getElementById('serverUrl').value=db.serverUrl||'';
   document.getElementById('inboxToken').value=db.token||'';
   const al=document.getElementById('addressList');
-  al.innerHTML=db.addresses.map(a=>`<div class="addr"><b>${esc(a)}</b><span><button class="ghost" onclick="navigator.clipboard.writeText('${esc(a)}')">Salin</button> <button class="ghost" onclick="db.addresses=db.addresses.filter(x=>x!=='${esc(a)}');save();render()">Hapus</button></span></div>`).join('')||'<p><small>Belum ada alamat. Buat satu di atas.</small></p>';
+  al.innerHTML=db.addresses.map(a=>`<div class="addr"><code>${esc(a)}</code><span class="actions"><button class="btn btn-ghost" onclick="navigator.clipboard.writeText('${esc(a)}')">Salin</button><button class="btn btn-ghost" onclick="db.addresses=db.addresses.filter(x=>x!=='${esc(a)}');save();render()">Hapus</button></span></div>`).join('')||'<div class="empty" style="margin-top:12px"><strong>Belum ada alamat</strong>Buat satu di atas untuk mulai.</div>';
   const f=document.getElementById('filterAddr');
+  const cur=f.value;
   f.innerHTML='<option value="">Semua alamat</option>'+db.addresses.map(a=>`<option>${esc(a)}</option>`).join('');
+  if(db.addresses.includes(cur)) f.value=cur;
   const q=(document.getElementById('search').value||'').toLowerCase();
   const fa=f.value;
   const list=db.emails.filter(e=>(!fa||e.to===fa)&&(!q||(e.from+e.subject+e.body).toLowerCase().includes(q))).slice().reverse();
-  document.getElementById('emailList').innerHTML=list.map((e,i)=>{
+  document.getElementById('emailList').innerHTML=list.map((e)=>{
     const otp=otpOf(e.body||e.subject||'');
-    return `<div class="email ${e.read?'':'unread'}" onclick="openEmail(${db.emails.indexOf(e)})">
-      <h3>${esc(e.subject||'(tanpa subjek)')}</h3>
-      <p>Dari: ${esc(e.from||'')} → ${esc(e.to||'')}</p>
-      <p>${esc((e.body||'').slice(0,120))}</p>
-      ${otp?`<span class="otp" onclick="event.stopPropagation();navigator.clipboard.writeText('${otp}')">OTP ${otp} — ketuk untuk salin</span>`:''}
-    </div>`}).join('')||'<p><small>Inbox masih kosong. Klik "Kirim email tes" buat coba, atau "Muat dari server" kalau server Colab sudah jalan.</small></p>';
+    return `<article class="mail ${e.read?'':'unread'}" onclick="openEmail(${db.emails.indexOf(e)})" tabindex="0" onkeydown="if(event.key==='Enter')openEmail(${db.emails.indexOf(e)})">
+      <div class="mail-top"><h4>${esc(e.subject||'(tanpa subjek)')}</h4>${e.read?'':'<span class="unread-tag">Belum dibaca</span>'}</div>
+      <p class="meta">Dari ${esc(e.from||'')} &middot; ke ${esc(e.to||'')}</p>
+      <p class="snippet">${esc((e.body||'').slice(0,120))}</p>
+      ${otp?`<div class="otp-row"><span class="otp-label">Kode OTP</span><span class="otp">${otp}</span><button class="btn btn-secondary" style="min-height:36px;padding:6px 12px" onclick="event.stopPropagation();navigator.clipboard.writeText('${otp}')">Salin kode</button></div>`:''}
+    </article>`}).join('')||'<div class="empty"><strong>Inbox masih kosong</strong>Klik “Kirim email tes” untuk mencoba, atau “Muat dari server” kalau server Colab sudah jalan.</div>';
 }
 function openEmail(i){
   const e=db.emails[i]; if(!e) return; e.read=true; save(); render();
   const otp=otpOf(e.body||e.subject||'');
-  document.getElementById('detail').classList.remove('hidden');
-  document.getElementById('detail').innerHTML=`<h3>${esc(e.subject||'')}</h3><p><small>Dari ${esc(e.from||'')} → ${esc(e.to||'')} · ${esc(e.date||'')}</small></p>${otp?`<p>OTP: <span class="otp" onclick="navigator.clipboard.writeText('${otp}')">${otp}</span></p>`:''}<pre>${esc(e.body||'')}</pre>`;
-  window.scrollTo({top:document.getElementById('detail').offsetTop,behavior:'smooth'});
+  const d=document.getElementById('detail');
+  d.hidden=false;
+  d.innerHTML=`<h4>${esc(e.subject||'')}</h4><p class="meta">Dari ${esc(e.from||'')} &middot; ke ${esc(e.to||'')} &middot; ${esc(e.date||'')}</p>${otp?`<div class="otp-row"><span class="otp-label">Kode OTP</span><span class="otp">${otp}</span><button class="btn btn-secondary" style="min-height:36px;padding:6px 12px" onclick="navigator.clipboard.writeText('${otp}')">Salin kode</button></div>`:''}<pre>${esc(e.body||'')}</pre>`;
+  d.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function testEmail(){
   const to=db.addresses[0]||('tes@'+db.domain);
@@ -124,11 +264,11 @@ function saveSettings(){
   save(); render(); testServer();
 }
 async function testServer(){
-  const s=document.getElementById('serverStatus'), b=document.getElementById('serverBadge');
+  const s=document.getElementById('serverStatus'), b=document.getElementById('serverBadge'), t=document.getElementById('serverBadgeText');
   if(!db.serverUrl){s.textContent='Isi dulu URL server Colab.';return}
   try{const r=await fetch(db.serverUrl+'/health'); const j=await r.json();
-    b.textContent='Server Colab: hidup'; b.className='badge on'; s.textContent='Koneksi OK: '+JSON.stringify(j);
-  }catch(e){b.textContent='Server Colab: mati / tidak bisa dijangkau'; b.className='badge off'; s.textContent='Gagal: '+e.message+' — pastikan Run All di Colab sudah selesai dan URL tunnel benar.'}
+    b.classList.add('on'); t.textContent='Server Colab hidup'; s.textContent='Koneksi OK: '+JSON.stringify(j);
+  }catch(e){b.classList.remove('on'); t.textContent='Server Colab mati'; s.textContent='Gagal: '+e.message+' — pastikan Run All di Colab sudah selesai dan URL tunnel benar.'}
 }
 async function loadFromServer(){
   if(!db.serverUrl) return alert('Isi dulu URL server Colab di Pengaturan');
@@ -139,7 +279,7 @@ async function loadFromServer(){
     save(); render(); alert(added?added+' email baru dimuat dari server':'Tidak ada email baru di server');
   }catch(e){alert('Gagal muat dari server: '+e.message)}
 }
-setInterval(()=>{ if(db.serverUrl) loadFromServer().catch(()=>{}) },15000);
+setInterval(()=>{ if(db.serverUrl) loadFromServer().catch(()=>{}) },30000);
 render();
 </script>
 </body>
